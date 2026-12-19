@@ -1,0 +1,122 @@
+/* ===== 首頁日本地圖區 ===== */
+.map-section {
+  min-height: 100svh;
+  padding: 4rem 1rem 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #5a4630;
+  font-family: "Noto Serif TC", "Songti TC", serif;
+}
+.map-title { font-size: clamp(1.8rem, 4vw, 3rem); letter-spacing: .2em; font-weight: 600; }
+.map-hint { margin: .5rem 0 1.5rem; font-size: .95rem; opacity: .7; letter-spacing: .1em; }
+
+.map-stage {
+  position: relative;
+  width: min(100%, 1000px);
+  aspect-ratio: 1000 / 900;
+}
+.map-svg { width: 100%; height: 100%; display: block; overflow: visible; }
+
+/* 陸地：暖色紙感，細邊線 */
+.land path {
+  fill: #e8dcc0;
+  stroke: #bfa97f;
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+/* ===== 京都：平時淡朱紅，hover 變深 ===== */
+.kyoto { cursor: pointer; outline: none; }
+.kyoto-shape {
+  fill: #d9826b;
+  stroke: #a8442e;
+  stroke-width: 1.2;
+  transition: fill .3s;
+}
+.kyoto-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events: stroke; }
+.kyoto-dot { fill: #b1361f; stroke: #fff; stroke-width: 1.5; pointer-events: none; }
+.kyoto-pulse { fill: none; stroke: #b1361f; stroke-width: 1.5; pointer-events: none; transform-box: fill-box; transform-origin: center; animation: pulse 2s ease-out infinite; }
+.is-active .kyoto-shape { fill: #c8412b; }
+.kyoto:focus-visible .kyoto-shape { stroke: #5a4630; stroke-width: 2.5; }
+@keyframes pulse { from { scale: 1; opacity: .8; } to { scale: 4; opacity: 0; } }
+
+/* ===== 關聯虛線：hover 時由京都往相片描繪出來 ===== */
+.route {
+  stroke: #a8442e;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 2 9;
+  pointer-events: none;
+}
+.route-mask {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset .35s ease-in;
+}
+.is-active .route-mask {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset .7s cubic-bezier(.6, 0, .3, 1);
+}
+
+/* ===== 老照片：波浪紙框 + 泛黃色暈 ===== */
+.photo {
+  position: absolute;
+  margin: 0;
+  pointer-events: none;
+  opacity: 0;
+  rotate: -3deg;
+  scale: .92;
+  transform-origin: 80% 100%;
+  transition: opacity .3s ease-in, scale .3s ease-in;
+}
+.is-active .photo {
+  opacity: 1;
+  scale: 1;
+  /* 虛線畫到一半才現身，像是「連」到相片 */
+  transition: opacity .5s .45s, scale .6s .45s cubic-bezier(.2, 1.2, .4, 1);
+}
+/* 紙框：邊緣被濾鏡扭成波浪；陰影放在濾鏡之後才會跟著波浪邊走 */
+.photo-paper {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 8% 10%, #f3b98066, transparent 45%),
+    radial-gradient(circle at 95% 18%, #e98f7a55, transparent 40%),
+    radial-gradient(circle at 88% 95%, #9cc4b055, transparent 45%),
+    radial-gradient(circle at 5% 92%, #f1d27a66, transparent 40%),
+    #f4e8cd;
+  box-shadow: inset 0 0 28px #b98a4a66;
+  filter: url(#wavy-edge) drop-shadow(0 8px 14px #3a281655);
+}
+/* 相片本體：留出紙框邊，微泛黃，邊緣也帶一點波浪 */
+.photo-image {
+  position: absolute;
+  inset: 7%;
+  filter: url(#wavy-edge-sm);
+}
+.photo-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  filter: sepia(.35) saturate(.9) contrast(.95);
+}
+/* 色暈：四周偏暖的暈染，疊在相片上 */
+.photo-image::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at center, transparent 55%, #c9873a66 100%),
+    linear-gradient(135deg, #f0a26033, transparent 35%, transparent 65%, #6fa8a033);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.map-credit { margin-top: 1rem; font-size: .75rem; opacity: .55; text-align: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .kyoto-pulse { animation: none; }
+  .route-mask, .is-active .route-mask, .photo, .is-active .photo { transition: none; }
+}

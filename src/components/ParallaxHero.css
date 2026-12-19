@@ -1,0 +1,145 @@
+/* ===== 場景：高 400vh，舞台 sticky 固定在畫面上 ===== */
+.scene {
+  position: relative;
+  height: 400vh;
+  view-timeline: --scene;
+}
+.stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: clip;
+}
+/* 四張圖同為 16:9，全部鋪滿舞台並用 cover，彼此位置就會對齊 */
+.layer, .pop, .layer img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.layer img { object-fit: cover; }
+.bg img { scale: 1.12; } /* 放大一點，蓋掉水彩紙白邊 */
+
+/* ===== 標題：日文毛筆字（Yuji Syuku 子集），白字橫書置中，最後出現 ===== */
+@font-face {
+  font-family: "Yuji Syuku";
+  src: url("/assets/yuji-syuku-title.woff2") format("woff2");
+  font-display: block;
+}
+.title {
+  position: absolute;
+  top: 10svh;
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  font-family: "Yuji Syuku", serif;
+  font-weight: 400;
+  font-size: clamp(3rem, 11vw, 10rem);
+  letter-spacing: .12em;
+  line-height: 1;
+  color: #fff;
+  /* 浮凸效果：左上淡亮邊 + 右下深色厚度 + 外圍柔和投影 */
+  text-shadow:
+    -1px -1px 0 #ffffffb0,
+    1px 1px 0 #d8d2c8,
+    2px 2px 0 #b9b2a6,
+    3px 3px 0 #8f887c,
+    4px 5px 3px #0007,
+    6px 10px 18px #0006;
+  padding-bottom: .22em;
+  filter: url(#ink-edge); /* 手繪感：字緣微微不規則 */
+}
+/* 下劃線：毛筆刷痕，文字寫完後由左往右刷出 */
+.brush-line {
+  position: absolute;
+  left: -.05em;
+  right: 0;
+  bottom: -.02em;
+  width: auto;
+  height: .32em;
+  overflow: visible;
+  filter: drop-shadow(2px 3px 0 #8f887c) drop-shadow(4px 7px 8px #0006);
+  clip-path: inset(-50% 100% -50% 0);
+  transition: clip-path .3s ease-in;
+}
+.title.is-in .brush-line {
+  clip-path: inset(-50% -5% -50% 0);
+  transition: clip-path .7s 1.4s cubic-bezier(.7,0,.2,1);
+}
+/* 滾到最後（.is-in）才由左往右「寫」出來；往回滾則收起 */
+.title {
+  opacity: 0;
+  clip-path: inset(-20% 100% -20% 0);
+  transition: clip-path .4s ease-in, opacity .4s ease-in;
+}
+.title.is-in {
+  opacity: 1;
+  clip-path: inset(-20% -10% -40% -5%);
+  transition: clip-path 1.6s cubic-bezier(.6,0,.3,1), opacity .6s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .title, .title.is-in { clip-path: none; transition: opacity .6s; }
+  .brush-line, .title.is-in .brush-line { clip-path: none; transition: none; }
+}
+
+/* 觸發點：不佔空間、看不見 */
+.marker { position: absolute; left: 0; width: 1px; height: 1px; pointer-events: none; }
+
+/* ===== 果凍彈出：加上 .is-in 播放；移除時縮回 ===== */
+.pop {
+  opacity: 0;
+  scale: .01; /* 不用 0：圖層縮成零會被瀏覽器丟掉，重新出現時要重繪 */
+  transform-origin: var(--origin, 50% 90%);
+  will-change: scale, opacity; /* 事先建立圖層，避免彈出瞬間閃白 */
+  transition: scale .35s ease-in, opacity .35s ease-in;
+}
+.is-in .pop {
+  opacity: 1;
+  scale: 1;
+  animation: jelly .95s var(--delay, 0s) both;
+}
+@keyframes jelly {
+  0%   { scale: .01 .01;  opacity: 0; animation-timing-function: cubic-bezier(.2,.8,.3,1); }
+  30%  { scale: 1.22 .78; opacity: 1; }
+  45%  { scale: .82 1.18; }
+  60%  { scale: 1.1 .9; }
+  75%  { scale: .96 1.04; }
+  88%  { scale: 1.02 .98; }
+  100% { scale: 1 1;      opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pop { scale: 1; transition: opacity .4s; }
+  .is-in .pop { animation: none; }
+}
+
+/* 大樹：改為漸入（不彈跳），左右各半、右邊稍慢一點 */
+.trees-l .pop { clip-path: inset(0 50% 0 0); }
+.trees-r .pop { clip-path: inset(0 0 0 50%); }
+.trees-l .pop, .trees-r .pop {
+  scale: 1;
+  transition: opacity 1.2s ease;
+}
+.trees-r .pop { transition-delay: .2s; }
+.is-in.trees-l .pop, .is-in.trees-r .pop { animation: none; }
+
+/* 其他物件以「腳底」為彈出支點，看起來像從地面長出來 */
+.torii .pop { --origin: 63% 86%; }
+.fox .pop   { --origin: 38% 88%; }
+
+/* ===== 視差：支援 scroll-driven animations 的瀏覽器才啟用（純裝飾） ===== */
+@supports ((animation-timeline: view()) and (animation-range: entry)) {
+  @media (prefers-reduced-motion: no-preference) {
+    .layer {
+      animation: var(--px) linear both;
+      animation-timeline: --scene;
+      animation-range: contain 0% contain 100%;
+    }
+    .bg                { --px: px-bg; }
+    .torii, .fox       { --px: px-mid; }
+    .trees-l, .trees-r { --px: px-front; }
+  }
+}
+/* 越前面的層移動越多，像鏡頭往森林裡走 */
+@keyframes px-bg    { from { scale: 1; translate: 0 2%; } to { scale: 1.08; translate: 0 -2%; } }
+@keyframes px-mid   { from { scale: 1; translate: 0 4%; } to { scale: 1.12; translate: 0 -1%; } }
+@keyframes px-front { from { scale: 1; translate: 0 0;  } to { scale: 1.25; translate: 0 2%;  } }
